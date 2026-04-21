@@ -1,0 +1,378 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Automatas
+{
+    public sealed class AnalysisResult
+    {
+        public IReadOnlyList<string> InvalidCharacters => _invalidCharacters;
+        public IReadOnlyList<string> SemanticErrors => _semanticErrors;
+        public string CleanedText { get; internal set; } = string.Empty;
+        public string CleanedFilePath { get; internal set; } = string.Empty;
+
+        private readonly List<string> _invalidCharacters = new();
+        private readonly List<string> _semanticErrors = new();
+
+        internal void AddInvalidCharacter(string msg) => _invalidCharacters.Add(msg);
+        internal void AddSemanticError(string msg) => _semanticErrors.Add(msg);
+        internal void AddSemanticErrors(IEnumerable<string> errors) => _semanticErrors.AddRange(errors);
+    }
+
+    public static class JuniorLangAnalyzer
+    {
+        private static readonly HashSet<char> AllowedAlphabet = BuildAllowedAlphabet();
+
+        private static readonly HashSet<string> ReservedWords = new(StringComparer.Ordinal)
+        {
+            "sniff", "entero", "decimal", "flotante", "texto", "booleano", "caracter",
+            "siJunior", "sinoJunior", "quierePollo", "salaChis",
+            "persigue", "mueveCola", "verdadero", "falso"
+        };
+
+        private static readonly string[] ValidTypes =
+            { "entero", "decimal", "flotante", "texto", "booleano", "caracter" };
+
+        // Regex compilados: se crean una sola vez
+        private static readonly Regex ValidIdentifierRegex =
+            new(@"^[A-Za-z][A-Za-z0-9]*$", RegexOptions.Compiled);
+
+        private static readonly Regex ProgramStartRegex =
+            new(@"^JuniorCorre\s*¿", RegexOptions.Compiled);
+
+        private static readonly Regex DeclarationRegexes = BuildDeclarationRegex();
+
+        // Regexes individuales para SintaxErrors (compilados)
+        //private static readonly Regex EnteroVarRegex =
+        //    new(@"^sniff\s+entero\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        //private static readonly Regex DecimalVarRegex =
+        //    new(@"^sniff\s+decimal\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        //private static readonly Regex FlotanteVarRegex =
+        //    new(@"^sniff\s+flotante\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        //private static readonly Regex TextoVarRegex =
+        //    new(@"^sniff\s+texto\s+[A-Za-z][A-Zael0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        //private static readonly Regex CaracterVarRegex =
+        //    new(@"^sniff\s+caracter\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        //private static readonly Regex BooleanoVarRegex =
+        //    new(@"^sniff\s+booleano\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        private static readonly Regex VarRegex =
+            new(@"^sniff\s+(entero|decimal|flotante|texto|caracter|booleano)\s+[A-Za-z][A-Za-z0-9]*\s*=\s*.+°$", RegexOptions.Compiled);
+        private static readonly Regex SalidaRegex =
+            new(@"^salaChis\s+.+°$", RegexOptions.Compiled);
+        private static readonly Regex EntradaRegex =
+            new(@"^quierePollo\s+.+=>\s*[A-Za-z][A-Za-z0-9]*°$", RegexOptions.Compiled);
+        private static readonly Regex IfRegex =
+            new(@"^siJunior\s*\((.+)\)\s*¿$", RegexOptions.Compiled);
+        private static readonly Regex ElseRegex =
+            new(@"^sinoJunior\s*¿$", RegexOptions.Compiled);
+        private static readonly Regex PersigueRegex =
+            new(@"^persigue\s*\(.+°.+°.+\)$", RegexOptions.Compiled);
+        private static readonly Regex MueveColaRegex =
+            new(@"^mueveCola\s*\(.+\)$", RegexOptions.Compiled);
+        private static readonly Regex NumericLiteralRegex =
+            new(@"^-?\d+(\.\d+)?$", RegexOptions.Compiled);
+
+        // ─────────────────────────────────────────────────────────
+        // API pública
+        // ─────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Ejecuta validación de caracteres, limpieza de comentarios/tabs y
+        /// verificación semántica de declaraciones. Escribe archivo limpio si
+        /// <paramref name="originalFilePath"/> es válido.
+        /// </summary>
+        public static AnalysisResult AnalyzeAndClean(string text, string? originalFilePath = null)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+
+            var result = new AnalysisResult();
+
+            ValidateCharacters(text, result);
+
+            string cleaned = RemoveCommentsAndTabs(text);
+            result.CleanedText = cleaned;
+
+            TrySaveCleanedFile(cleaned, originalFilePath, result);
+
+            var semanticErrors = VerifyDeclarations(cleaned);
+            result.AddSemanticErrors(semanticErrors);
+
+            return result;
+        }
+
+        public static List<string> SintaxErrors(string text)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+
+            var errors = new List<string>();
+            var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            int bloqueCount = 0;
+            bool mainStarted = false;
+            var declaredVars = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+
+                if (string.IsNullOrEmpty(line) || line.StartsWith("*.*", StringComparison.Ordinal))
+                    continue;
+
+                if (!mainStarted)
+                {
+                    if (line == "JuniorCorre ¿")
+                    {
+                        mainStarted = true;
+                        bloqueCount++;
+                        continue;
+                    }
+                    errors.Add("🛑 El programa debe iniciar con 'JuniorCorre ¿'.");
+                    break;
+                }
+
+                if (line == "¿") { bloqueCount++; continue; }
+
+                if (line == "?")
+                {
+                    bloqueCount--;
+                    if (bloqueCount < 0)
+                        errors.Add($"🛑 Línea {i + 1}: '?' sin apertura correspondiente.");
+                    continue;
+                }
+
+                if (IfRegex.IsMatch(line))
+                {
+                    bloqueCount++;
+                    var condition = IfRegex.Match(line).Groups[1].Value;
+                    errors.AddRange(ValidateCondition(condition, i + 1, declaredVars));
+                    continue;
+                }
+                if (VarRegex.IsMatch(line)) continue;
+
+                if (ElseRegex.IsMatch(line)) { bloqueCount++; continue; }
+                if (PersigueRegex.IsMatch(line) || MueveColaRegex.IsMatch(line)) continue;
+
+                if (SalidaRegex.IsMatch(line) || EntradaRegex.IsMatch(line)) continue;
+
+                // Instrucción desconocida: intenta dar sugerencia útil
+                errors.AddRange(ClassifyUnknownLine(line, i + 1));
+            }
+
+            if (bloqueCount > 0)
+                errors.Add("🛑 Error: hay bloques '¿' sin cerrar con '?'.");
+
+            if (!text.TrimEnd().EndsWith('?'))
+                errors.Add("🛑 El programa debe finalizar con '?'.");
+
+            return errors;
+        }
+
+        public static List<string> SemanticErrors(string text)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+
+            var errors = new List<string>();
+            var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            bool mainStarted = false;
+
+            var declaredVars = new Dictionary<string, (string tipo, int linea)>(StringComparer.Ordinal);
+            var usedVars = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+
+                if (string.IsNullOrEmpty(line) || line.StartsWith("*.*"))
+                    continue;
+
+                if (!mainStarted)
+                {
+                    if (line == "JuniorCorre ¿") mainStarted = true;
+                    continue;
+                }
+
+                if (line is "¿" or "?") continue;
+
+                if (line.StartsWith("sniff"))
+                {
+                    ProcessDeclaration(line, i + 1, declaredVars, errors);
+                    continue;
+                }
+
+                if (IsAssignment(line))
+                {
+                    ValidateAssignment(line, i + 1, declaredVars, usedVars, errors);
+                    continue;
+                }
+
+                if (IfRegex.IsMatch(line))
+                {
+                    string condition = IfRegex.Match(line).Groups[1].Value;
+                    ValidateConditionTypes(condition, i + 1, declaredVars, usedVars, errors);
+                    continue;
+                }
+
+                if (SalidaRegex.IsMatch(line))
+                {
+                    ValidateExpressionVars(
+                        ExtractSalidaContent(line),
+                        i + 1,
+                        declaredVars,
+                        usedVars,
+                        errors);
+                    continue;
+                }
+
+                if (EntradaRegex.IsMatch(line))
+                {
+                    ValidateEntradaVar(line, i + 1, declaredVars, usedVars, errors);
+                    continue;
+                }
+            }
+
+            // ─────────────────────────────────────────
+            // DETECTAR VARIABLES NO USADAS
+            // ─────────────────────────────────────────
+
+            foreach (var (nombre, data) in declaredVars)
+            {
+                if (!usedVars.Contains(nombre))
+                {
+                    errors.Add($"⚠ Línea {data.linea}: La variable '{nombre}' fue declarada pero nunca usada.");
+                }
+            }
+
+            return errors;
+        }
+        // ─────────────────────────────────────────────────────────
+        // Helpers privados
+        // ─────────────────────────────────────────────────────────
+
+        private static void ValidateCharacters(string text, AnalysisResult result)
+        {
+            for (int i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                if (!AllowedAlphabet.Contains(ch))
+                    result.AddInvalidCharacter($"Posición: {i}\t\tCaracter inválido '{ch}'");
+            }
+        }
+
+        private static void TrySaveCleanedFile(string cleaned, string? originalFilePath, AnalysisResult result)
+        {
+            if (string.IsNullOrWhiteSpace(originalFilePath))
+                return;
+
+            try
+            {
+                string folder = Path.GetDirectoryName(originalFilePath)
+                                ?? Environment.CurrentDirectory;
+                string baseName = Path.GetFileNameWithoutExtension(originalFilePath)
+                                  ?? "JuniorLang";
+                string newPath = Path.Combine(folder, baseName + "_cleaned.txt");
+
+                File.WriteAllText(newPath, cleaned, Encoding.UTF8);
+                result.CleanedFilePath = newPath;
+            }
+            catch (Exception ex)
+            {
+                // Error no crítico: se registra para diagnóstico pero no interrumpe el flujo
+                result.AddSemanticError($"No se pudo escribir archivo limpio: {ex.Message}");
+            }
+        }
+
+        private static string RemoveCommentsAndTabs(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            bool inString = false;
+            bool inComment = false;
+            // const string CommentToken = "*.*";
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (!inString && i + 2 < text.Length &&
+                    text[i] == '*' && text[i + 1] == '.' && text[i + 2] == '*')
+                {
+                    inComment = !inComment;
+                    i += 2;
+                    continue;
+                }
+
+                if (inComment) continue;
+
+                char c = text[i];
+
+                if (c == '"')
+                {
+                    inString = !inString;
+                    sb.Append(c);
+                    continue;
+                }
+
+                if (c == '\t') continue;
+
+                sb.Append(c);
+            }
+
+            return sb.ToString();
+        }
+
+        private static List<string> VerifyDeclarations(string cleanedText)
+        {
+            var errors = new List<string>();
+            var tokens = Tokenize(cleanedText);
+            var declared = new HashSet<string>(StringComparer.Ordinal);
+            var scopeStack = new Stack<HashSet<string>>();
+            scopeStack.Push(new HashSet<string>(StringComparer.Ordinal));
+            int blockDepth = 0;
+
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                string t = tokens[i];
+
+                if (t == "¿")
+                {
+                    scopeStack.Push(new HashSet<string>(StringComparer.Ordinal));
+                    blockDepth++;
+                    continue;
+                }
+
+                if (t == "?")
+                {
+                    if (scopeStack.Count > 1) scopeStack.Pop();
+                    blockDepth--;
+                    continue;
+                }
+
+                if (string.Equals(t, "sniff", StringComparison.Ordinal))
+                {
+                    i = ProcessDeclaration(tokens, i, scopeStack, declared, errors);
+                    continue;
+                }
+
+                // Tipo usado sin 'sniff'
+                if (ValidTypes.Contains(t) && (i == 0 || tokens[i - 1] != "sniff"))
+                {
+                    errors.Add($"🛑 Error de sintaxis: tipo '{t}' usado sin palabra reservada 'sniff'.");
+                    continue;
+                }
+
+                // Uso de identificador
+                if (ValidIdentifierRegex.IsMatch(t) && !ReservedWords.Contains(t))
+                {
+                    bool isDeclarationName = i > 1 &&
+                        string.Equals(tokens[i - 1], "sniff", StringComparison.Ordinal);
+
+                    if (!isDeclarationName && !IsDeclaredInScope(t, scopeStack, declared))
+                    {
+                        errors.Add($"🛑 Uso de variable '{t}' sin declarar (o fuera de alcance).");
+                    }
+                }
+            }
+
+            if (blockDepth > 0)
+                errors.Add($"🛑 Error de estructura: faltan {blockDepth} bloque(s) '¿' por cerrar con '?'.");

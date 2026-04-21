@@ -1,0 +1,54 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\adria\\source\\repos\\Automatas\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{2B07082E-3683-455C-9868-A81606E5113D}|Automatas\\Automatas.csproj|c:\\users\\adria\\source\\repos\\automatas\\automatas\\juniorlanganalyzer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2B07082E-3683-455C-9868-A81606E5113D}|Automatas\\Automatas.csproj|solutionrelative:automatas\\juniorlanganalyzer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2B07082E-3683-455C-9868-A81606E5113D}|Automatas\\Automatas.csproj|c:\\users\\adria\\source\\repos\\automatas\\automatas\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2B07082E-3683-455C-9868-A81606E5113D}|Automatas\\Automatas.csproj|solutionrelative:automatas\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 1,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\adria\\source\\repos\\Automatas\\Automatas\\Form1.cs",
+              "RelativeDocumentMoniker": "Automatas\\Form1.cs",
+              "ToolTip": "C:\\Users\\adria\\source\\repos\\Automatas\\Automatas\\Form1.cs",
+              "RelativeToolTip": "Automatas\\Form1.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAKsAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-19T22:55:01.527Z",
+              "IsPinned": true
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "JuniorLangAnalyzer.cs",
+              "DocumentMoniker": "C:\\Users\\adria\\source\\repos\\Automatas\\Automatas\\JuniorLangAnalyzer.cs",
+              "RelativeDocumentMoniker": "Automatas\\JuniorLangAnalyzer.cs",
+              "ToolTip": "C:\\Users\\adria\\source\\repos\\Automatas\\Automatas\\JuniorLangAnalyzer.cs",
+              "RelativeToolTip": "Automatas\\JuniorLangAnalyzer.cs",
+              "ViewState": "AgIAAPoAAAAAAAAAAAAewBkBAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-01-19T22:55:01.601Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

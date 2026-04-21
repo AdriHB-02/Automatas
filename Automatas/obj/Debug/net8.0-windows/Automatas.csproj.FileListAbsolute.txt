@@ -1,0 +1,17 @@
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.Form1.resources
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.csproj.GenerateResource.cache
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.AssemblyInfoInputs.cache
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.AssemblyInfo.cs
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.csproj.CoreCompileInputs.cache
+C:\Users\adria\source\repos\Automatas\Automatas\bin\Debug\net8.0-windows\Automatas.exe
+C:\Users\adria\source\repos\Automatas\Automatas\bin\Debug\net8.0-windows\Automatas.deps.json
+C:\Users\adria\source\repos\Automatas\Automatas\bin\Debug\net8.0-windows\Automatas.runtimeconfig.json
+C:\Users\adria\source\repos\Automatas\Automatas\bin\Debug\net8.0-windows\Automatas.dll
+C:\Users\adria\source\repos\Automatas\Automatas\bin\Debug\net8.0-windows\Automatas.pdb
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.dll
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\refint\Automatas.dll
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.pdb
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.genruntimeconfig.cache
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\ref\Automatas.dll
+C:\Users\adria\source\repos\Automatas\Automatas\obj\Debug\net8.0-windows\Automatas.Properties.Resources.resources
